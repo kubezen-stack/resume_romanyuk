@@ -1,17 +1,87 @@
-from flask import abort, flash, redirect, render_template, request, url_for
-from flask_login import current_user
-from sqlalchemy import or_
+import os
+import uuid
+
+from flask import (
+    abort,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    url_for,
+)
+from flask_login import current_user, login_required
+from markupsafe import Markup
+from sqlalchemy import func, or_
 
 from app import db
 from app.products.models import Category
 from app.users.decorators import role_required
 
 from . import courses_bp
-from .forms import CourseForm, DeleteForm, LessonForm
-from .models import Course, Lesson
+from .forms import CourseForm, DeleteForm, LessonForm, ReviewForm
+from .models import Course, Enrollment, Lesson, LessonProgress, Review
+from .sanitization import sanitize_html
 
 
 COURSES_PER_PAGE = 9
+
+
+@courses_bp.app_template_filter("safe_course_html")
+def safe_course_html(value: str) -> Markup:
+    return Markup(sanitize_html(value))
+
+
+def _save_course_image(file_storage) -> str:
+    extension = ".png" if file_storage.mimetype == "image/png" else ".jpg"
+    filename = f"{uuid.uuid4().hex}{extension}"
+    folder = current_app.config["COURSE_UPLOAD_FOLDER"]
+    os.makedirs(folder, exist_ok=True)
+    file_storage.save(os.path.join(folder, filename))
+    return filename
+
+
+def _delete_course_image(filename: str) -> None:
+    if not filename or os.path.basename(filename) != filename:
+        return
+    path = os.path.join(current_app.config["COURSE_UPLOAD_FOLDER"], filename)
+    if os.path.isfile(path):
+        os.remove(path)
+
+
+def _is_enrolled(course_id: int) -> bool:
+    return current_user.is_authenticated and db.session.scalar(
+        db.select(Enrollment.id).where(
+            Enrollment.user_id == current_user.id,
+            Enrollment.course_id == course_id,
+        )
+    ) is not None
+
+
+def _is_course_owner(course: Course) -> bool:
+    return current_user.is_authenticated and (
+        current_user.role == "admin"
+        or (
+            current_user.role == "teacher"
+            and course.teacher_id == current_user.id
+        )
+    )
+
+
+def _course_progress(course: Course) -> tuple[set[int], int]:
+    lesson_ids = [lesson.id for lesson in course.lessons]
+    if not lesson_ids:
+        return set(), 0
+    completed = set(
+        db.session.scalars(
+            db.select(LessonProgress.lesson_id).where(
+                LessonProgress.user_id == current_user.id,
+                LessonProgress.lesson_id.in_(lesson_ids),
+            )
+        ).all()
+    )
+    return completed, round(len(completed) * 100 / len(lesson_ids))
 
 
 def _get_course_or_404(course_id: int) -> Course:
@@ -54,7 +124,7 @@ def _category_for_name(name: str) -> Category | None:
 
 def _apply_course_form(course: Course, form: CourseForm) -> None:
     course.title = form.title.data
-    course.description = form.description.data
+    course.description = sanitize_html(form.description.data)
     course.category = _category_for_name(form.category_name.data)
     course.is_published = form.is_published.data
 
@@ -105,21 +175,40 @@ def catalog():
 @courses_bp.route("/<int:course_id>")
 def detail(course_id: int):
     course = _get_course_or_404(course_id)
-    is_teacher = (
-        current_user.is_authenticated
-        and current_user.role in {"teacher", "admin"}
-        and (
-            current_user.role == "admin"
-            or course.teacher_id == current_user.id
-        )
-    )
-    if not course.is_published and not is_teacher:
+    owner = _is_course_owner(course)
+    enrolled = _is_enrolled(course.id)
+    if not course.is_published and not owner:
         abort(404, description="Курс не знайдено.")
+    completed_lesson_ids, progress_percent = (
+        _course_progress(course)
+        if enrolled
+        else (set(), 0)
+    )
+    average_rating = db.session.scalar(
+        db.select(func.avg(Review.rating)).where(Review.course_id == course.id)
+    )
+    my_review = None
+    can_review = False
+    if current_user.is_authenticated and current_user.role == "student" and enrolled:
+        my_review = db.session.scalar(
+            db.select(Review).where(
+                Review.course_id == course.id,
+                Review.user_id == current_user.id,
+            )
+        )
+        can_review = True
     return render_template(
         "courses/detail.html",
         title=course.title,
         course=course,
         delete_form=DeleteForm(),
+        review_form=ReviewForm(obj=my_review),
+        enrolled=enrolled,
+        owner=owner,
+        completed_lesson_ids=completed_lesson_ids,
+        progress_percent=progress_percent,
+        average_rating=round(average_rating, 1) if average_rating else None,
+        can_review=can_review,
     )
 
 
@@ -130,6 +219,8 @@ def create():
     if form.validate_on_submit():
         course = Course(teacher_id=current_user.id)
         _apply_course_form(course, form)
+        if form.image.data:
+            course.image = _save_course_image(form.image.data)
         db.session.add(course)
         db.session.commit()
         flash(f"Курс «{course.title}» створено.", "success")
@@ -156,7 +247,14 @@ def edit(course_id: int):
     )
     if form.validate_on_submit():
         _apply_course_form(course, form)
+        if form.image.data:
+            old_image = course.image
+            course.image = _save_course_image(form.image.data)
+        else:
+            old_image = None
         db.session.commit()
+        if old_image:
+            _delete_course_image(old_image)
         flash(f"Курс «{course.title}» оновлено.", "success")
         return redirect(url_for("courses.detail", course_id=course.id))
     if request.method == "POST":
@@ -178,8 +276,10 @@ def delete(course_id: int):
     if not form.validate_on_submit():
         abort(400, description="Недійсний запит на видалення курсу.")
     title = course.title
+    image = course.image
     db.session.delete(course)
     db.session.commit()
+    _delete_course_image(image)
     flash(f"Курс «{title}» видалено.", "success")
     return redirect(url_for("courses.catalog"))
 
@@ -194,7 +294,7 @@ def create_lesson(course_id: int):
         lesson = Lesson(
             course=course,
             title=form.title.data,
-            content=form.content.data,
+            content=sanitize_html(form.content.data),
             position=form.position.data,
         )
         db.session.add(lesson)
@@ -228,7 +328,7 @@ def edit_lesson(course_id: int, lesson_id: int):
     )
     if form.validate_on_submit():
         lesson.title = form.title.data
-        lesson.content = form.content.data
+        lesson.content = sanitize_html(form.content.data)
         lesson.position = form.position.data
         db.session.commit()
         flash(f"Урок «{lesson.title}» оновлено.", "success")
@@ -258,4 +358,93 @@ def delete_lesson(course_id: int, lesson_id: int):
     db.session.delete(lesson)
     db.session.commit()
     flash("Урок видалено.", "success")
+    return redirect(url_for("courses.detail", course_id=course.id))
+
+
+@courses_bp.route("/uploads/<path:filename>")
+def uploaded_image(filename: str):
+    return send_from_directory(current_app.config["COURSE_UPLOAD_FOLDER"], filename)
+
+
+@courses_bp.route("/<int:course_id>/enroll", methods=["POST"])
+@role_required("student")
+def enroll(course_id: int):
+    course = _get_course_or_404(course_id)
+    if not course.is_published:
+        abort(404, description="Курс не знайдено.")
+    enrollment = db.session.scalar(
+        db.select(Enrollment).where(
+            Enrollment.user_id == current_user.id,
+            Enrollment.course_id == course.id,
+        )
+    )
+    if enrollment is None:
+        db.session.add(Enrollment(user_id=current_user.id, course_id=course.id))
+        db.session.commit()
+        flash(f"Ви записалися на курс «{course.title}».", "success")
+    else:
+        flash("Ви вже записані на цей курс.", "info")
+    return redirect(url_for("courses.detail", course_id=course.id))
+
+
+@courses_bp.route("/<int:course_id>/lessons/<int:lesson_id>")
+@login_required
+def lesson_detail(course_id: int, lesson_id: int):
+    course = _get_course_or_404(course_id)
+    lesson = _get_lesson_or_404(course, lesson_id)
+    owner = _is_course_owner(course)
+    enrolled = _is_enrolled(course.id)
+    if not course.is_published and not owner:
+        abort(404, description="Курс не знайдено.")
+    if not owner and not enrolled:
+        abort(403)
+
+    completed = db.session.scalar(
+        db.select(LessonProgress.id).where(
+            LessonProgress.user_id == current_user.id,
+            LessonProgress.lesson_id == lesson.id,
+        )
+    ) is not None
+    return render_template(
+        "courses/lesson_detail.html",
+        title=lesson.title,
+        course=course,
+        lesson=lesson,
+        completed=completed,
+        progress_percent=_course_progress(course)[1] if enrolled else 0,
+    )
+
+
+@courses_bp.route("/<int:course_id>/reviews", methods=["POST"])
+@role_required("student")
+def submit_review(course_id: int):
+    course = _get_course_or_404(course_id)
+    if not course.is_published:
+        abort(404, description="Курс не знайдено.")
+    if not _is_enrolled(course.id):
+        abort(403)
+
+    form = ReviewForm()
+    if not form.validate_on_submit():
+        flash("Відгук не збережено: перевірте оцінку та текст.", "error")
+        return redirect(url_for("courses.detail", course_id=course.id))
+    review = db.session.scalar(
+        db.select(Review).where(
+            Review.user_id == current_user.id,
+            Review.course_id == course.id,
+        )
+    )
+    if review is None:
+        review = Review(
+            user_id=current_user.id,
+            course_id=course.id,
+            rating=form.rating.data,
+            text=sanitize_html(form.text.data),
+        )
+        db.session.add(review)
+    else:
+        review.rating = form.rating.data
+        review.text = sanitize_html(form.text.data)
+    db.session.commit()
+    flash("Дякуємо за відгук!", "success")
     return redirect(url_for("courses.detail", course_id=course.id))

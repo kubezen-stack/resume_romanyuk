@@ -6,5 +6,7 @@ logs/
 data/products.json
 app/products/static/uploads/*
 !app/products/static/uploads/.gitkeep
+app/courses/static/uploads/*
+!app/courses/static/uploads/.gitkeep
 .env
 instance/

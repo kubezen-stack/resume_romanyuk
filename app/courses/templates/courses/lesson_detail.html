@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<p><a href="{{ url_for('courses.detail', course_id=course.id) }}">← {{ course.title }}</a></p>
+<article class="card">
+    <div class="card-body">
+        <h2 class="h4">{{ lesson.title }}</h2>
+        <div class="lesson-content">{{ lesson.content|safe_course_html }}</div>
+    </div>
+</article>
+
+{% if current_user.role == 'student' %}
+<section class="mt-4">
+    <div class="d-flex justify-content-between">
+        <h2 class="h5">Прогрес курсу</h2>
+        <span id="course-progress-text">{{ progress_percent }}%</span>
+    </div>
+    <div class="progress mb-3" role="progressbar" aria-label="Прогрес проходження курсу"
+         aria-valuenow="{{ progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+        <div id="course-progress" class="progress-bar" style="width: {{ progress_percent }}%"></div>
+    </div>
+    <button type="button" class="btn btn-success" id="mark-complete"
+            data-url="{{ url_for('api.complete_lesson', course_id=course.id, lesson_id=lesson.id) }}"
+            {{ 'disabled' if completed else '' }}>
+        {{ 'Урок пройдено' if completed else 'Позначити урок пройденим' }}
+    </button>
+    <p id="completion-error" class="text-danger mt-2" role="alert"></p>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const completeButton = document.getElementById("mark-complete");
+if (completeButton) {
+    completeButton.addEventListener("click", async () => {
+        completeButton.disabled = true;
+        const token = document.querySelector('meta[name="csrf-token"]').content;
+        try {
+            const response = await fetch(completeButton.dataset.url, {
+                method: "POST",
+                headers: { "X-CSRFToken": token },
+            });
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result.message || "Не вдалося оновити прогрес.");
+            }
+            completeButton.textContent = "Урок пройдено";
+            document.getElementById("course-progress").style.width = `${result.progress_percent}%`;
+            document.getElementById("course-progress-text").textContent = `${result.progress_percent}%`;
+            document.querySelector(".progress").setAttribute("aria-valuenow", result.progress_percent);
+        } catch (error) {
+            completeButton.disabled = false;
+            document.getElementById("completion-error").textContent = error.message;
+        }
+    });
+}
+</script>
+{% endblock %}

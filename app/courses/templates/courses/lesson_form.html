@@ -15,3 +15,8 @@
     </div>
 </div>
 {% endblock %}
+
+{% block scripts %}
+{{ ckeditor.load() }}
+{{ ckeditor.config(name='content') }}
+{% endblock %}

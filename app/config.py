@@ -16,6 +16,8 @@ class Config:
 
     PRODUCTS_DB_FILE = os.path.join(BASE_DIR, "data", "products.json")
     PRODUCT_UPLOAD_FOLDER = os.path.join(BASE_DIR, "app", "products", "static", "uploads")
+    COURSE_UPLOAD_FOLDER = os.path.join(BASE_DIR, "app", "courses", "static", "uploads")
+    MAX_COURSE_IMAGE_SIZE = 2 * 1024 * 1024
     MAX_IMAGE_SIZE = 2 * 1024 * 1024
     MAX_CONTENT_LENGTH = 3 * 1024 * 1024
     PRODUCT_CATEGORIES = [
@@ -25,6 +27,12 @@ class Config:
         ("accessories", "Аксесуари"),
         ("other", "Інше"),
     ]
+    API_TITLE = "Course Catalog API"
+    API_VERSION = "v1"
+    OPENAPI_VERSION = "3.0.3"
+    OPENAPI_URL_PREFIX = "/api"
+    OPENAPI_SWAGGER_UI_PATH = "/swagger-ui"
+    OPENAPI_SWAGGER_UI_URL = "https://cdn.jsdelivr.net/npm/swagger-ui-dist/"
 
 
 class DevelopmentConfig(Config):

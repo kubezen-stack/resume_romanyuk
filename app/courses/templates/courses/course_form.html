@@ -4,15 +4,29 @@
 {% block content %}
 <div class="card shadow-sm">
     <div class="card-body">
-        <form method="post" novalidate>
+        <form method="post" enctype="multipart/form-data" novalidate>
             {{ form.hidden_tag() }}
             {{ render_field(form.title, placeholder="Назва курсу") }}
-            {{ render_field(form.description, rows=8, placeholder="Опис курсу") }}
+            {{ render_field(form.description, rows=8) }}
             {{ render_field(form.category_name, placeholder="Наприклад, Python") }}
+            {% if course and course.image %}
+            <div class="mb-3">
+                <div class="form-label">Поточне зображення</div>
+                <img src="{{ url_for('courses.uploaded_image', filename=course.image) }}"
+                     alt="{{ course.title }}" class="img-thumbnail" style="max-height: 180px;">
+            </div>
+            {% endif %}
+            {{ render_field(form.image, accept=".png,.jpg,.jpeg") }}
+            <div class="form-text mb-3">Зображення PNG або JPEG, максимум 2 МБ. Якщо залишити поле порожнім, поточне зображення збережеться.</div>
             {{ render_field(form.is_published) }}
             {{ render_submit(form.submit) }}
             <a class="btn btn-outline-secondary" href="{{ url_for('courses.catalog') }}">Скасувати</a>
         </form>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+{{ ckeditor.load() }}
+{{ ckeditor.config(name='description') }}
 {% endblock %}
