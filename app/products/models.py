@@ -29,3 +29,6 @@ class Category(db.Model):
         back_populates="category", 
         lazy="select"
     )
+    courses: Mapped[list["Course"]] = relationship(
+        "Course", back_populates="category"
+    )

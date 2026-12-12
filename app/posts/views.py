@@ -1,6 +1,7 @@
 from flask import flash, redirect, render_template, request, url_for
 
 from app import db
+from app.forms import CSRFForm
 from app.users.models import User
 
 from . import post_bp
@@ -87,6 +88,10 @@ def delete_post(id):
     post = db.get_or_404(Post, id)
 
     if request.method == "POST":
+        if not CSRFForm().validate_on_submit():
+            return render_template(
+                "delete_confirm.html", post=post, title="Delete Post"
+            ), 400
         db.session.delete(post)
         db.session.commit()
         flash("Post deleted successfully", "success")

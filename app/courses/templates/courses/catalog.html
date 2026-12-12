@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-12 col-md-6">
+        <label for="q" class="form-label">Пошук</label>
+        <input id="q" name="q" class="form-control" value="{{ search }}" placeholder="Назва або опис курсу">
+    </div>
+    <div class="col-12 col-md-4">
+        <label for="category" class="form-label">Категорія</label>
+        <select id="category" name="category" class="form-select">
+            <option value="">Усі категорії</option>
+            {% for category in categories %}
+            <option value="{{ category.id }}" {{ 'selected' if selected_category == category.id else '' }}>
+                {{ category.name }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-12 col-md-2">
+        <button class="btn btn-primary w-100" type="submit">Знайти</button>
+    </div>
+</form>
+
+{% if current_user.is_authenticated and current_user.role in ('teacher', 'admin') %}
+<p><a class="btn btn-success" href="{{ url_for('courses.create') }}">Створити курс</a></p>
+{% endif %}
+
+{% if courses.items %}
+<div class="row g-3">
+    {% for course in courses.items %}
+    <div class="col-12 col-md-6 col-lg-4">
+        <article class="card h-100 shadow-sm">
+            {% if course.image %}
+            <img src="{{ course.image }}" class="card-img-top" alt="{{ course.title }}">
+            {% endif %}
+            <div class="card-body d-flex flex-column">
+                <h2 class="h5">{{ course.title }}</h2>
+                {% if course.category %}
+                <p><span class="badge text-bg-secondary">{{ course.category.name }}</span></p>
+                {% endif %}
+                <p class="text-muted flex-grow-1">{{ course.description|striptags|truncate(180) }}</p>
+                <a class="btn btn-outline-primary" href="{{ url_for('courses.detail', course_id=course.id) }}">
+                    Переглянути курс
+                </a>
+            </div>
+        </article>
+    </div>
+    {% endfor %}
+</div>
+<nav aria-label="Сторінки каталогу" class="mt-4">
+    <ul class="pagination">
+        {% if courses.has_prev %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('courses.catalog', page=courses.prev_num, q=search, category=selected_category) }}">Назад</a>
+        </li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">{{ courses.page }} / {{ courses.pages or 1 }}</span></li>
+        {% if courses.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('courses.catalog', page=courses.next_num, q=search, category=selected_category) }}">Далі</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% else %}
+<div class="alert alert-info">Курсів за цим запитом не знайдено.</div>
+{% endif %}
+{% endblock %}

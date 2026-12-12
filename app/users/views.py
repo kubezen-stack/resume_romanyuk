@@ -2,6 +2,7 @@ import re
 
 from flask import abort, flash, make_response, redirect, render_template, request, url_for
 from app import bcrypt, db
+from app.forms import CSRFForm
 from flask_login import current_user, login_required, login_user, logout_user
 
 from . import users_bp
@@ -94,6 +95,8 @@ def profile():
 
 @users_bp.route("/logout", methods=["POST"])
 def logout():
+    if not CSRFForm().validate_on_submit():
+        abort(400, description="Недійсний CSRF-токен.")
     logout_user()
     flash("Ви вийшли з системи.", "info")
     return redirect(url_for("users.login"))
@@ -101,6 +104,8 @@ def logout():
 @users_bp.route("/cookies/add", methods=["POST"])
 @login_required
 def add_cookie():
+    if not CSRFForm().validate_on_submit():
+        abort(400, description="Недійсний CSRF-токен.")
     key = request.form.get("key", "").strip()
     value = request.form.get("value", "")
     max_age_raw = request.form.get("max_age", "").strip()
@@ -129,6 +134,8 @@ def add_cookie():
 @users_bp.route("/cookies/delete", methods=["POST"])
 @login_required
 def delete_cookie():
+    if not CSRFForm().validate_on_submit():
+        abort(400, description="Недійсний CSRF-токен.")
     key = request.form.get("key", "").strip()
 
     if key in PROTECTED_COOKIES:
@@ -147,6 +154,8 @@ def delete_cookie():
 @users_bp.route("/cookies/delete-all", methods=["POST"])
 @login_required
 def delete_all_cookies():
+    if not CSRFForm().validate_on_submit():
+        abort(400, description="Недійсний CSRF-токен.")
     response = make_response(redirect(url_for("users.profile")))
     removed = 0
     for key in request.cookies:

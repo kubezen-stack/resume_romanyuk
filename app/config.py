@@ -9,6 +9,8 @@ load_dotenv(os.path.join(BASE_DIR, ".env"))
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    # Forms validate CSRF themselves so invalid submissions can render normally.
+    WTF_CSRF_CHECK_DEFAULT = False
 
     CONTACT_LOG_FILE = os.path.join(BASE_DIR, "logs", "contacts.log")
 

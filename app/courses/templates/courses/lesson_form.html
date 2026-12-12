@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% from "macros/form_macros.html" import render_field, render_submit %}
+
+{% block content %}
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form method="post" novalidate>
+            {{ form.hidden_tag() }}
+            {{ render_field(form.title, placeholder="Назва уроку") }}
+            {{ render_field(form.content, rows=10, placeholder="Матеріал уроку") }}
+            {{ render_field(form.position, min=1, step=1) }}
+            {{ render_submit(form.submit) }}
+            <a class="btn btn-outline-secondary" href="{{ url_for('courses.detail', course_id=course.id) }}">Скасувати</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

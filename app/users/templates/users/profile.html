@@ -5,10 +5,13 @@
 
     <div class="alert alert-primary">
         <h2 class="h4 mb-1">Ласкаво просимо до сторінки Інфо, {{ username }}!</h2>
+        <p class="mb-1">Роль: {{ current_user.role }}</p>
+        {% if current_user.bio %}<p class="mb-1">{{ current_user.bio }}</p>{% endif %}
         <p class="mb-0">Тут ви можете отримати інформацію та вийти з системи.</p>
     </div>
 
     <form method="post" action="{{ url_for('users.logout') }}" class="mb-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn btn-danger">Вийти</button>
     </form>
 
@@ -22,6 +25,7 @@
 
     <h3 class="h5">Додати кукі:</h3>
     <form method="post" action="{{ url_for('users.add_cookie') }}" class="row g-2 align-items-end mb-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="col-12 col-md-4">
             <label for="key" class="form-label small mb-1">Ключ кукі:</label>
             <input type="text" class="form-control" id="key" name="key" required>
@@ -41,6 +45,7 @@
 
     <h3 class="h5">Видалити кукі за ключем:</h3>
     <form method="post" action="{{ url_for('users.delete_cookie') }}" class="row g-2 align-items-end mb-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="col-12 col-md-8">
             <label for="del_key" class="form-label small mb-1">Ключ кукі для видалення:</label>
             <input type="text" class="form-control" id="del_key" name="key" required>
@@ -52,6 +57,7 @@
 
     <h3 class="h5">Видалити всі кукі:</h3>
     <form method="post" action="{{ url_for('users.delete_all_cookies') }}" class="mb-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn btn-danger">Видалити всі кукі</button>
     </form>
 

@@ -6,6 +6,7 @@ from flask_bcrypt import Bcrypt
 from flask_login import LoginManager
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
+from flask_wtf.csrf import CSRFProtect
 from sqlalchemy.orm import DeclarativeBase
 
 load_dotenv()
@@ -25,6 +26,7 @@ db = SQLAlchemy(model_class=Base)
 migrate = Migrate()
 bcrypt = Bcrypt()
 login_manager = LoginManager()
+csrf = CSRFProtect()
 
 def create_app(config_name: str = os.environ.get("FLASK_CONFIG", "development")) -> Flask:
     app = Flask(__name__)
@@ -34,6 +36,7 @@ def create_app(config_name: str = os.environ.get("FLASK_CONFIG", "development"))
 
     db.init_app(app)
     migrate.init_app(app, db)
+    csrf.init_app(app)
     bcrypt.init_app(app)
     login_manager.login_view = "users.login"
     login_manager.login_message = "Please log in to access this page."
@@ -44,12 +47,14 @@ def create_app(config_name: str = os.environ.get("FLASK_CONFIG", "development"))
     from .posts import post_bp
     from .products import products_bp
     from .users import users_bp
+    from .courses import courses_bp
     from .views import main
 
     app.register_blueprint(main)
     app.register_blueprint(users_bp)
     app.register_blueprint(products_bp)
     app.register_blueprint(post_bp, url_prefix="/post")
+    app.register_blueprint(courses_bp)
 
     products_db.init_db(app.config["PRODUCTS_DB_FILE"])
 

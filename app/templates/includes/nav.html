@@ -34,8 +34,8 @@
                         href="{{ url_for('users.user_list') }}">Список користувачів</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {{ 'active' if request.blueprint == 'products' else '' }}"
-                        href="{{ url_for('products.products') }}">Товари</a>
+                    <a class="nav-link {{ 'active' if request.blueprint == 'courses' else '' }}"
+                        href="{{ url_for('courses.catalog') }}">Курси</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link {{ 'active' if request.endpoint == 'main.contacts' else '' }}"
@@ -48,6 +48,7 @@
                 </li>
                 <li class="nav-item">
                     <form method="post" action="{{ url_for('users.logout') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="nav-link btn btn-link">Вихід</button>
                     </form>
                 </li>

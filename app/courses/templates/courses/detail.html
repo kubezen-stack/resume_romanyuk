@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<article>
+    {% if course.image %}
+    <img src="{{ course.image }}" class="img-fluid rounded mb-3" alt="{{ course.title }}">
+    {% endif %}
+    <div class="d-flex justify-content-between align-items-start gap-3">
+        <div>
+            <p class="text-muted mb-1">Викладач: {{ course.teacher.username }}</p>
+            {% if course.category %}<p><span class="badge text-bg-secondary">{{ course.category.name }}</span></p>{% endif %}
+        </div>
+        {% if current_user.is_authenticated and current_user.role in ('teacher', 'admin')
+              and (current_user.role == 'admin' or course.teacher_id == current_user.id) %}
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-primary" href="{{ url_for('courses.edit', course_id=course.id) }}">Редагувати курс</a>
+            <a class="btn btn-outline-success" href="{{ url_for('courses.create_lesson', course_id=course.id) }}">Додати урок</a>
+        </div>
+        {% endif %}
+    </div>
+    <div class="course-description">{{ course.description }}</div>
+</article>
+
+<section class="mt-4">
+    <h2 class="h4">Уроки</h2>
+    {% if course.lessons %}
+    <ol class="list-group list-group-numbered">
+        {% for lesson in course.lessons %}
+        <li class="list-group-item d-flex justify-content-between align-items-start">
+            <div>
+                <strong>{{ lesson.title }}</strong>
+                <p class="mb-0 text-muted">{{ lesson.content|striptags|truncate(160) }}</p>
+            </div>
+            {% if current_user.is_authenticated and current_user.role in ('teacher', 'admin')
+                  and (current_user.role == 'admin' or course.teacher_id == current_user.id) %}
+            <div class="d-flex gap-2">
+                <a class="btn btn-sm btn-outline-primary"
+                   href="{{ url_for('courses.edit_lesson', course_id=course.id, lesson_id=lesson.id) }}">Змінити</a>
+                <form method="post" action="{{ url_for('courses.delete_lesson', course_id=course.id, lesson_id=lesson.id) }}">
+                    {{ delete_form.hidden_tag() }}
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Видалити</button>
+                </form>
+            </div>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ol>
+    {% else %}
+    <p class="text-muted">Уроків поки немає.</p>
+    {% endif %}
+</section>
+
+{% if current_user.is_authenticated and current_user.role in ('teacher', 'admin')
+      and (current_user.role == 'admin' or course.teacher_id == current_user.id) %}
+<form method="post" action="{{ url_for('courses.delete', course_id=course.id) }}" class="mt-4">
+    {{ delete_form.hidden_tag() }}
+    <button class="btn btn-danger" type="submit">Видалити курс</button>
+</form>
+{% endif %}
+{% endblock %}

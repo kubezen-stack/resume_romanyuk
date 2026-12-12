@@ -16,6 +16,10 @@ CONTACT_TOPICS = [
 ]
 
 
+class CSRFForm(FlaskForm):
+    pass
+
+
 class ContactForm(FlaskForm):
     name = StringField(
         "Ім'я",
