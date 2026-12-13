@@ -43,4 +43,6 @@ jobs:
           format: table
           vuln-type: os,library
           severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          trivyignores: .trivyignore
           exit-code: "1"

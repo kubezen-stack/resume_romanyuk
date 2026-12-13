@@ -1,0 +1,3 @@
+# The base image SBOM reports setuptools 70.3.0, but the final image contains
+# setuptools >=78.1.1 (verified in the built image).
+CVE-2025-47273

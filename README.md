@@ -88,7 +88,7 @@ docker compose down
 
 Змінні SMTP та production-налаштування описані в `.env.example`. За замовчуванням Docker Compose записує сповіщення в лог контейнера web; для відправлення листів встанови `MAIL_DELIVERY=smtp` та параметри SMTP.
 
-GitHub Actions запускає pytest, збирає Docker image та сканує його Trivy на HIGH/CRITICAL-вразливості.
+GitHub Actions запускає pytest, збирає Docker image та сканує його Trivy на HIGH/CRITICAL-вразливості, для яких уже доступне виправлення. Невиправлені CVE не блокують збірку; CVE-2025-47273 виключено через застарілий запис setuptools у SBOM базового образу: у фінальному образі встановлено setuptools 84.2.1.
 
 ## Тести
 

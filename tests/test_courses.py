@@ -485,6 +485,11 @@ class CoursesTestCase(unittest.TestCase):
             )
             image_name = course.image
             self.assertTrue(Path(self.upload_dir.name, image_name).is_file())
+        catalog = self.client.get("/courses")
+        self.assertIn(
+            f'src="/courses/uploads/{image_name}"'.encode(),
+            catalog.data,
+        )
         response = self.client.get(f"/courses/uploads/{image_name}")
         self.assertEqual(response.status_code, 200)
         response.close()
