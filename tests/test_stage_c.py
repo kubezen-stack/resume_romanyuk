@@ -4,16 +4,15 @@ import re
 import pytest
 
 from app import bcrypt, create_app, db, limiter
-from app.courses.models import Course, Enrollment, Lesson, LessonProgress
+from app.courses.models import Course, Enrollment, Lesson, LessonProgress, Review
 from app.users.models import User
 
 
 @pytest.fixture
-def app(tmp_path):
+def app():
     application = create_app("testing")
     application.config.update(
-        PRODUCTS_DB_FILE=str(tmp_path / "products.json"),
-        RATELIMIT_ENABLED=True,
+        RATELIMIT_ENABLED=False,
         MAIL_DELIVERY="console",
     )
 
@@ -35,9 +34,8 @@ def client(app):
 
 
 @pytest.fixture
-def limited_client(tmp_path):
+def limited_client():
     application = create_app("testing_limited")
-    application.config["PRODUCTS_DB_FILE"] = str(tmp_path / "limited-products.json")
     with application.app_context():
         db.create_all()
     yield application.test_client()
@@ -102,6 +100,8 @@ def test_admin_panel_and_model_views_allow_admin_only(app, client):
 
     dashboard = client.get("/admin/")
     users_page = client.get("/admin/user/")
+    categories_page = client.get("/admin/category/")
+    category_form = client.get("/admin/category/new/")
     csrf_token = re.search(
         rb'name="csrf_token" value="([^"]+)"', users_page.data
     ).group(1).decode()
@@ -112,10 +112,46 @@ def test_admin_panel_and_model_views_allow_admin_only(app, client):
 
     assert dashboard.status_code == 200
     assert users_page.status_code == 200
+    assert categories_page.status_code == 200
+    assert category_form.status_code == 200
+    assert b"products" not in categories_page.data.lower()
+    assert b"products" not in category_form.data.lower()
+    assert b'name="name"' in category_form.data
     assert b"admin_user" in users_page.data
     assert b"password" not in users_page.data.lower()
     assert rejected_mutation.status_code == 400
     assert accepted_csrf.status_code == 200
+
+
+def test_admin_reviews_show_user_role_and_course_title(app, client):
+    student_id = create_user(app, "student_user", "student")
+    teacher_id = create_user(app, "teacher_user", "teacher")
+    course_id = create_course(app, teacher_id)
+    with app.app_context():
+        db.session.add(
+            Review(
+                user_id=student_id,
+                course_id=course_id,
+                rating=5,
+                text="Дякую за курс",
+            )
+        )
+        db.session.commit()
+
+    create_user(app, "admin_user", "admin")
+    login(client, "admin_user")
+    response = client.get("/admin/review/")
+
+    assert response.status_code == 200
+    assert "student_user (студент)".encode() in response.data
+    assert b"DevOps Introduction" in response.data
+    assert "Користувач".encode() in response.data
+    assert "Оцінка".encode() in response.data
+
+
+@pytest.mark.parametrize("path", ["/product/", "/product/add"])
+def test_legacy_product_routes_are_removed(client, path):
+    assert client.get(path).status_code == 404
 
 
 def test_login_is_rate_limited(limited_client):
@@ -214,3 +250,10 @@ def test_error_pages_and_error_logging(app, client, caplog):
     assert response.status_code == 500
     assert "Внутрішня помилка сервера".encode() in response.data
     assert "Unhandled application error" in caplog.text
+
+
+def test_health_endpoint_checks_database(app, client):
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json == {"status": "ok"}

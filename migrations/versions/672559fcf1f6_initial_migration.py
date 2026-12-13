@@ -23,7 +23,7 @@ def upgrade():
     sa.Column('title', sa.String(length=150), nullable=False),
     sa.Column('content', sa.Text(), nullable=False),
     sa.Column('posted', sa.DateTime(), nullable=False),
-    sa.Column('category', sa.Enum('news', 'publication', 'tech', 'other'), nullable=True),
+    sa.Column('category', sa.Enum('news', 'publication', 'tech', 'other', name='post_category'), nullable=True),
     sa.PrimaryKeyConstraint('id')
     )
     # ### end Alembic commands ###

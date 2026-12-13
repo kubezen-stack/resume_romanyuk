@@ -17,12 +17,11 @@ from sqlalchemy import func, or_
 
 from app import db
 from app.notifications import send_notification
-from app.products.models import Category
 from app.users.decorators import role_required
 
 from . import courses_bp
 from .forms import CourseForm, DeleteForm, LessonForm, ReviewForm
-from .models import Course, Enrollment, Lesson, LessonProgress, Review
+from .models import Category, Course, Enrollment, Lesson, LessonProgress, Review
 from .sanitization import sanitize_html
 
 

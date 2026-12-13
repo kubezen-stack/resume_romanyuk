@@ -62,9 +62,31 @@ class SecureModelView(AdminAccessMixin, ModelView):
     form_excluded_columns = ("password",)
 
 
+class CourseCategoryAdminView(SecureModelView):
+    column_list = ("name",)
+    form_columns = ("name",)
+
+
+class ReviewAdminView(SecureModelView):
+    column_labels = {
+        "user": "Користувач",
+        "course": "Курс",
+        "rating": "Оцінка",
+        "text": "Відгук",
+    }
+
+
 def create_app(config_name: str = os.environ.get("FLASK_CONFIG", "development")) -> Flask:
     app = Flask(__name__)
     app.config.from_object(config_map[config_name])
+    if config_name == "production":
+        if not app.config.get("SECRET_KEY") or app.config["SECRET_KEY"] in {
+            "dev-secret-key",
+            "change-me",
+        }:
+            raise RuntimeError("Set a unique SECRET_KEY for production.")
+        if not app.config.get("SQLALCHEMY_DATABASE_URI"):
+            raise RuntimeError("Set DATABASE_URL for production.")
     app.logger.setLevel(logging.INFO)
 
     print(f"Running in config: {config_name}")
@@ -81,26 +103,23 @@ def create_app(config_name: str = os.environ.get("FLASK_CONFIG", "development"))
     login_manager.login_message_category = "warning"
     login_manager.init_app(app)
 
-    from .products import db as products_db
     from .posts import post_bp
-    from .products import products_bp
     from .users import users_bp
     from .courses import courses_bp
     from .api import api_bp, api
     from .courses.models import (
+        Category,
         Course,
         Enrollment,
         Lesson,
         LessonProgress,
         Review,
     )
-    from .products.models import Category
     from .users.models import User
     from .views import main
 
     app.register_blueprint(main)
     app.register_blueprint(users_bp)
-    app.register_blueprint(products_bp)
     app.register_blueprint(post_bp, url_prefix="/post")
     app.register_blueprint(courses_bp)
     api.init_app(app)
@@ -119,7 +138,11 @@ def create_app(config_name: str = os.environ.get("FLASK_CONFIG", "development"))
         (LessonProgress, "Прогрес уроків"),
         (Review, "Відгуки"),
     ):
-        admin.add_view(SecureModelView(model, db, name=label))
+        view_class = {
+            Category: CourseCategoryAdminView,
+            Review: ReviewAdminView,
+        }.get(model, SecureModelView)
+        admin.add_view(view_class(model, db, name=label))
 
     @app.before_request
     def protect_admin_mutations():
@@ -134,7 +157,10 @@ def create_app(config_name: str = os.environ.get("FLASK_CONFIG", "development"))
             except ValidationError:
                 abort(400, description="Недійсний CSRF-токен.")
 
-    products_db.init_db(app.config["PRODUCTS_DB_FILE"])
+    @app.get("/health")
+    def health():
+        db.session.execute(db.text("SELECT 1"))
+        return {"status": "ok"}
 
     @app.errorhandler(403)
     def forbidden(error):

@@ -14,7 +14,17 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app import db
-from app.products.models import Category
+
+
+class Category(db.Model):
+    __tablename__ = "categories"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
+    courses: Mapped[list["Course"]] = relationship(back_populates="category")
+
+    def __str__(self) -> str:
+        return self.name
 
 
 class Course(db.Model):
@@ -55,6 +65,9 @@ class Course(db.Model):
         back_populates="course", cascade="all, delete-orphan"
     )
 
+    def __str__(self) -> str:
+        return self.title
+
 
 class Lesson(db.Model):
     __tablename__ = "lessons"
@@ -71,6 +84,9 @@ class Lesson(db.Model):
     progress: Mapped[list["LessonProgress"]] = relationship(
         back_populates="lesson", cascade="all, delete-orphan"
     )
+
+    def __str__(self) -> str:
+        return self.title
 
 
 class Enrollment(db.Model):

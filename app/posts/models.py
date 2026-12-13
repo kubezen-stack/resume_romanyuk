@@ -18,7 +18,7 @@ class Post(db.Model):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     posted: Mapped[datetime] = mapped_column(default=datetime.utcnow)
     category: Mapped[Optional[str]] = mapped_column(
-        Enum("news", "publication", "tech", "other")
+        Enum("news", "publication", "tech", "other", name="post_category")
     )
     is_active: Mapped[Optional[bool]] = mapped_column(default=True)
 

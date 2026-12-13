@@ -136,8 +136,3 @@ a {
 .theme-panel .cookie-table th {
     word-break: break-all;
 }
-
-.product-thumb {
-    height: 200px;
-    object-fit: cover;
-}

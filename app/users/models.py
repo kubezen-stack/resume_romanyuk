@@ -5,6 +5,13 @@ from flask_login import UserMixin
 from app import bcrypt, db, login_manager
 
 
+ROLE_LABELS = {
+    "student": "студент",
+    "teacher": "викладач",
+    "admin": "адміністратор",
+}
+
+
 class User(db.Model, UserMixin):
     __tablename__ = "users"
     __table_args__ = (
@@ -38,6 +45,9 @@ class User(db.Model, UserMixin):
     reviews: Mapped[list["Review"]] = relationship(
         "Review", back_populates="user", cascade="all, delete-orphan"
     )
+
+    def __str__(self) -> str:
+        return f"{self.username} ({ROLE_LABELS.get(self.role, self.role)})"
 
     def check_password(self, password: str) -> bool:
         return bcrypt.check_password_hash(self.password, password)

@@ -14,19 +14,12 @@ class Config:
 
     CONTACT_LOG_FILE = os.path.join(BASE_DIR, "logs", "contacts.log")
 
-    PRODUCTS_DB_FILE = os.path.join(BASE_DIR, "data", "products.json")
-    PRODUCT_UPLOAD_FOLDER = os.path.join(BASE_DIR, "app", "products", "static", "uploads")
-    COURSE_UPLOAD_FOLDER = os.path.join(BASE_DIR, "app", "courses", "static", "uploads")
+    COURSE_UPLOAD_FOLDER = os.environ.get(
+        "COURSE_UPLOAD_FOLDER",
+        os.path.join(BASE_DIR, "app", "courses", "static", "uploads"),
+    )
     MAX_COURSE_IMAGE_SIZE = 2 * 1024 * 1024
-    MAX_IMAGE_SIZE = 2 * 1024 * 1024
     MAX_CONTENT_LENGTH = 3 * 1024 * 1024
-    PRODUCT_CATEGORIES = [
-        ("electronics", "Електроніка"),
-        ("computers", "Комп'ютери"),
-        ("phones", "Телефони"),
-        ("accessories", "Аксесуари"),
-        ("other", "Інше"),
-    ]
     API_TITLE = "Course Catalog API"
     API_VERSION = "v1"
     OPENAPI_VERSION = "3.0.3"
@@ -41,7 +34,7 @@ class Config:
     MAIL_DEFAULT_SENDER = os.environ.get(
         "MAIL_DEFAULT_SENDER", "noreply@courses.local"
     )
-    MAIL_DELIVERY = "smtp"
+    MAIL_DELIVERY = os.environ.get("MAIL_DELIVERY", "smtp")
     RATELIMIT_DEFAULT = []
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
 
@@ -67,6 +60,7 @@ class RateLimitedTestingConfig(TestingConfig):
 class ProductionConfig(Config):
     DEBUG = False
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL")
+    SECRET_KEY = os.environ.get("SECRET_KEY")
 
 
 config_map = {

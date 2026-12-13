@@ -6,6 +6,7 @@ from pathlib import Path
 
 from app import bcrypt, create_app, db
 from app.courses.models import (
+    Category,
     Course,
     Enrollment,
     Lesson,
@@ -177,8 +178,6 @@ class CoursesTestCase(unittest.TestCase):
     def test_catalog_search_and_category_filter(self):
         teacher_id = self.create_user("teacher", role="teacher")
         with self.app.app_context():
-            from app.products.models import Category
-
             python = Category(name="Python")
             sql = Category(name="SQL")
             db.session.add_all([python, sql])

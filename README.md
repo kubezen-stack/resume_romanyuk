@@ -9,7 +9,6 @@ resume_romanyuk/
 ├── .env                        # змінні середовища (не в git), шаблон — .env.example
 ├── instance/                   # SQLite-база data.sqlite (не в git)
 ├── data/
-│   └── products.json           # TinyDB-сховище товарів (створюється автоматично, у .gitignore)
 ├── app/
 │   ├── __init__.py             # create_app(), db, migrate, bcrypt, обробник 404
 │   ├── config.py               # Config, DevelopmentConfig, TestingConfig, ProductionConfig
@@ -21,14 +20,7 @@ resume_romanyuk/
 │   ├── users/                  # реєстрація, вхід, профіль, ролі та role_required
 │   ├── courses/                # каталог, пошук, категорії, CRUD курсів та уроків
 │   ├── api/                    # Flask-Smorest REST API та OpenAPI
-│   ├── notifications.py        # поштові сповіщення
-│   └── products/               # блюпринт products (TinyDB + Flask-WTF)
-│       ├── __init__.py         # Blueprint, фільтр дати, команда seed
-│       ├── db.py               # шар зберігання TinyDB (CRUD)
-│       ├── forms.py            # ProductForm, DeleteForm
-│       ├── views.py            # маршрути CRUD, робота із зображеннями
-│       ├── templates/products/ # список, деталі, форма, модальне вікно видалення
-│       └── static/             # images/no-image.svg, uploads/ (завантажені зображення)
+│   └── notifications.py        # поштові сповіщення
 └── tests/                      # unittest та pytest
 ```
 
@@ -58,27 +50,45 @@ resume_romanyuk/
 
 У меню для гостей показуються посилання на вхід і реєстрацію, а для авторизованих користувачів — на профіль і вихід.
 
-## Маршрути блюпринта products
-
-| Операція    | Маршрут                           |
-| ----------- | --------------------------------- |
-| Список      | `GET /product`                    |
-| Додавання   | `GET/POST /product/add`           |
-| Перегляд    | `GET /product/<int:id>`           |
-| Редагування | `GET/POST /product/<int:id>/edit` |
-| Видалення   | `POST /product/<int:id>/delete`   |
-
 ## Запуск
+
+### Локально
 
 ```bash
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env
-flask run
+flask --app run.py db upgrade
+flask --app run.py run
 ```
 
-Початкові товари (необов'язково): `flask products seed`
+### Docker Compose (web + PostgreSQL + Nginx)
+
+Потрібні Docker Engine та Docker Compose:
+
+```bash
+cp .env.example .env
+```
+
+Перед запуском заміни `SECRET_KEY` і `POSTGRES_PASSWORD` у `.env` на власні випадкові значення, після чого:
+
+```bash
+docker compose up --build -d
+docker compose ps
+docker compose logs -f web
+```
+
+Застосунок доступний на `http://localhost:8081` (або на порту `HTTP_PORT`). Контейнер web застосовує міграції при запуску; дані PostgreSQL і зображення курсів зберігаються у Docker volumes.
+
+Зупинити сервіси, не видаляючи дані:
+
+```bash
+docker compose down
+```
+
+Змінні SMTP та production-налаштування описані в `.env.example`. За замовчуванням Docker Compose записує сповіщення в лог контейнера web; для відправлення листів встанови `MAIL_DELIVERY=smtp` та параметри SMTP.
+
+GitHub Actions запускає pytest, збирає Docker image та сканує його Trivy на HIGH/CRITICAL-вразливості.
 
 ## Тести
 
