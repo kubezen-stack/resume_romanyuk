@@ -1,7 +1,7 @@
 import re
 
 from flask import abort, flash, make_response, redirect, render_template, request, url_for
-from app import bcrypt, db
+from app import bcrypt, db, limiter
 from app.forms import CSRFForm
 from flask_login import current_user, login_required, login_user, logout_user
 
@@ -59,6 +59,7 @@ def user_list():
     )
 
 @users_bp.route("/login", methods=["GET", "POST"])
+@limiter.limit("5 per minute")
 def login():
     form = LoginForm()
     if current_user.is_authenticated:

@@ -8,6 +8,7 @@ from wtforms.validators import ValidationError
 from app import db
 from app.courses.models import Course, Enrollment, Lesson, LessonProgress, Review
 from app.courses.sanitization import sanitize_html
+from app.notifications import send_notification
 
 from . import api_bp
 from .schemas import (
@@ -154,6 +155,11 @@ def enroll_course(course_id: int):
     if enrollment is None:
         db.session.add(Enrollment(user_id=current_user.id, course_id=course.id))
         db.session.commit()
+        send_notification(
+            "Новий запис на курс",
+            [course.teacher.email],
+            f"Користувач {current_user.username} записався на курс «{course.title}».",
+        )
     return {"course_id": course.id, "enrolled": True}
 
 
@@ -238,8 +244,19 @@ def create_review(data, course_id: int):
             text=sanitize_html(data["text"]),
         )
         db.session.add(review)
+        notify_teacher = True
     else:
         review.rating = data["rating"]
         review.text = sanitize_html(data["text"])
+        notify_teacher = False
     db.session.commit()
+    if notify_teacher:
+        send_notification(
+            "Новий відгук на курс",
+            [course.teacher.email],
+            (
+                f"Користувач {current_user.username} залишив оцінку "
+                f"{review.rating}/5 для курсу «{course.title}»."
+            ),
+        )
     return review

@@ -17,9 +17,11 @@ resume_romanyuk/
 │   ├── forms.py                # ContactForm
 │   ├── contact_log.py          # запис контактів у logs/contacts.log
 │   ├── templates/              # base, includes, macros/form_macros.html, 404.html
+│   │   ├── 403.html, 500.html  # сторінки помилок доступу та сервера
 │   ├── users/                  # реєстрація, вхід, профіль, ролі та role_required
 │   ├── courses/                # каталог, пошук, категорії, CRUD курсів та уроків
 │   ├── api/                    # Flask-Smorest REST API та OpenAPI
+│   ├── notifications.py        # поштові сповіщення
 │   └── products/               # блюпринт products (TinyDB + Flask-WTF)
 │       ├── __init__.py         # Blueprint, фільтр дати, команда seed
 │       ├── db.py               # шар зберігання TinyDB (CRUD)
@@ -27,7 +29,7 @@ resume_romanyuk/
 │       ├── views.py            # маршрути CRUD, робота із зображеннями
 │       ├── templates/products/ # список, деталі, форма, модальне вікно видалення
 │       └── static/             # images/no-image.svg, uploads/ (завантажені зображення)
-└── tests/                      # unittest
+└── tests/                      # unittest та pytest
 ```
 
 ## Каталог курсів
@@ -40,6 +42,9 @@ resume_romanyuk/
 - Відгук з оцінкою 1–5 можна залишити після запису; повторне надсилання оновлює попередній відгук. HTML з редактора очищається через `nh3`.
 - Зображення курсу перевіряються Pillow за фактичним форматом і розміром до 2 МБ.
 - REST API та Swagger UI доступні за адресами `/api/courses`, `/api/openapi.json` та `/api/swagger-ui`.
+- Панель `/admin` та всі її розділи доступні лише ролі `admin`; невідомі гості переходять до входу, інші ролі отримують 403. Зміни через адмінку також вимагають CSRF-токен.
+- На вхід діє ліміт п'ять спроб за хвилину. Листи про запис і новий відгук у development виводяться в лог; для SMTP налаштуйте змінні `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_USE_TLS` та `MAIL_DEFAULT_SENDER`.
+- Помилки 403/404/500 мають окремі сторінки; помилки доступу та серверу записуються в журнал застосунку.
 
 ## Маршрути користувачів
 
@@ -78,5 +83,5 @@ flask run
 ## Тести
 
 ```bash
-python -m unittest discover -s tests -v
+python -m pytest -v
 ```

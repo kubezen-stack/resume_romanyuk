@@ -16,6 +16,7 @@ from markupsafe import Markup
 from sqlalchemy import func, or_
 
 from app import db
+from app.notifications import send_notification
 from app.products.models import Category
 from app.users.decorators import role_required
 
@@ -381,6 +382,11 @@ def enroll(course_id: int):
     if enrollment is None:
         db.session.add(Enrollment(user_id=current_user.id, course_id=course.id))
         db.session.commit()
+        send_notification(
+            "Новий запис на курс",
+            [course.teacher.email],
+            f"Користувач {current_user.username} записався на курс «{course.title}».",
+        )
         flash(f"Ви записалися на курс «{course.title}».", "success")
     else:
         flash("Ви вже записані на цей курс.", "info")
@@ -442,9 +448,20 @@ def submit_review(course_id: int):
             text=sanitize_html(form.text.data),
         )
         db.session.add(review)
+        notify_teacher = True
     else:
         review.rating = form.rating.data
         review.text = sanitize_html(form.text.data)
+        notify_teacher = False
     db.session.commit()
+    if notify_teacher:
+        send_notification(
+            "Новий відгук на курс",
+            [course.teacher.email],
+            (
+                f"Користувач {current_user.username} залишив оцінку "
+                f"{review.rating}/5 для курсу «{course.title}»."
+            ),
+        )
     flash("Дякуємо за відгук!", "success")
     return redirect(url_for("courses.detail", course_id=course.id))

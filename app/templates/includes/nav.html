@@ -37,6 +37,12 @@
                     <a class="nav-link {{ 'active' if request.blueprint == 'courses' else '' }}"
                         href="{{ url_for('courses.catalog') }}">Курси</a>
                 </li>
+                {% if current_user.is_authenticated and current_user.role == 'admin' %}
+                <li class="nav-item">
+                    <a class="nav-link {{ 'active' if request.blueprint == 'admin' else '' }}"
+                        href="{{ url_for('admin.index') }}">Адмін-панель</a>
+                </li>
+                {% endif %}
                 <li class="nav-item">
                     <a class="nav-link {{ 'active' if request.endpoint == 'main.contacts' else '' }}"
                         href="{{ url_for('main.contacts') }}">Контакти</a>

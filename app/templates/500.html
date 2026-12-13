@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="alert alert-danger" role="alert">
+    <h2 class="h4">500 — Внутрішня помилка сервера</h2>
+    <p class="mb-0">Сталася неочікувана помилка. Спробуйте ще раз пізніше.</p>
+</div>
+<a class="btn btn-primary" href="{{ url_for('main.home') }}">На головну</a>
+{% endblock %}
